@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>on_listening - Détection Spotify/YouTube avec API</title>
+    <link rel="stylesheet" href="styles.css">
+    <!-- anime.js pour les animations -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <style>
+        /* Styles supplémentaires pour l'API Spotify */
+        .spotify-auth-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+        
+        .connect-spotify-btn,
+        .disconnect-spotify-btn {
+            width: 55px;
+            height: 55px;
+            border-radius: 50%;
+            background: rgba(29, 185, 84, 0.2);
+            border: 2px solid rgba(29, 185, 84, 0.4);
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 20px rgba(29, 185, 84, 0.3);
+            backdrop-filter: blur(10px);
+        }
+        
+        .connect-spotify-btn:hover,
+        .disconnect-spotify-btn:hover {
+            background: rgba(29, 185, 84, 0.4);
+            border-color: rgba(29, 185, 84, 0.6);
+            transform: scale(1.1);
+            box-shadow: 0 6px 30px rgba(29, 185, 84, 0.4);
+        }
+        
+        .connect-spotify-btn svg,
+        .disconnect-spotify-btn svg {
+            width: 24px;
+            height: 24px;
+        }
+        
+        .instructions {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            padding: 12px 24px;
+            border-radius: 25px;
+            font-size: 13px;
+            opacity: 0.9;
+            z-index: 10;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .instructions strong {
+            color: #1db954;
+        }
+        
+        .config-info {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 10px 15px;
+            border-radius: 10px;
+            font-size: 12px;
+            opacity: 0.8;
+            z-index: 1000;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .config-info a {
+            color: #1db954;
+            text-decoration: none;
+        }
+        
+        .config-info a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Info de configuration -->
+        <div class="config-info" id="configInfo">
+            ⚙️ <a href="#" onclick="showConfigModal()">Configurer l'API Spotify</a>
+        </div>
+        
+        <!-- Boutons de contrôle de la fenêtre -->
+        <div class="window-controls">
+            <button class="window-btn minimize" onclick="window.electronAPI?.minimizeApp()" title="Minimiser">−</button>
+            <button class="window-btn close" onclick="window.electronAPI?.closeApp()" title="Fermer">×</button>
+        </div>
+        
+        <!-- Fond dégradé animé -->
+        <div class="gradient-bg" id="gradientBg"></div>
+        
+        <!-- Effets de fond (poussière, particules) -->
+        <div class="particles-container" id="particles"></div>
+        
+        <!-- Conteneur principal -->
+        <div class="vinyl-container">
+            <!-- Plateau du tourne-disque -->
+            <div class="turntable-base" id="turntableBase">
+                <div class="turntable-shadow"></div>
+                <div class="turntable-ring"></div>
+            </div>
+            
+            <!-- Disque vinyle avec effets -->
+            <div class="vinyl-record-container" id="vinylContainer">
+                <div class="vinyl-record" id="vinylRecord">
+                    <div class="vinyl-hole" id="vinylHole"></div>
+                    <div class="vinyl-grooves" id="vinylGrooves"></div>
+                    <div class="vinyl-label" id="vinylLabel"></div>
+                    <img src="" alt="Pochette album" id="albumArt" class="album-art">
+                    <div class="vinyl-highlight" id="vinylHighlight"></div>
+                    <div class="vinyl-reflection" id="vinylReflection"></div>
+                </div>
+                <!-- Poussière sur le vinyle -->
+                <div class="dust-particles" id="dustParticles"></div>
+            </div>
+            
+            <!-- Bras de lecture -->
+            <div class="tonearm-container" id="tonearmContainer">
+                <div class="tonearm-pivot" id="tonearmPivot"></div>
+                <div class="tonearm" id="tonearm">
+                    <div class="tonearm-base"></div>
+                    <div class="tonearm-arm" id="tonearmArm"></div>
+                    <div class="tonearm-head" id="tonearmHead">
+                        <div class="needle" id="needle"></div>
+                        <div class="needle-light" id="needleLight"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Informations de la musique -->
+        <div class="music-info-container" id="musicInfo">
+            <div class="music-info">
+                <h1 id="trackTitle" class="track-title">Détection en cours...</h1>
+                <div class="artist-album">
+                    <p id="artistName" class="artist-name"></p>
+                    <span class="separator">•</span>
+                    <p id="albumName" class="album-name"></p>
+                </div>
+            </div>
+            <!-- Visualiseur audio -->
+            <div class="audio-visualizer" id="audioVisualizer">
+                <div class="bar"></div>
+                <div class="bar"></div>
+                <div class="bar"></div>
+                <div class="bar"></div>
+                <div class="bar"></div>
+                <div class="bar"></div>
+                <div class="bar"></div>
+                <div class="bar"></div>
+                <div class="bar"></div>
+                <div class="bar"></div>
+            </div>
+        </div>
+        
+        <!-- Contrôles + Boutons Spotify -->
+        <div class="controls-container" id="controls">
+            <div class="spotify-auth-buttons" id="spotifyAuthButtons">
+                <!-- Les boutons seront ajoutés dynamiquement par JavaScript -->
+            </div>
+            <div class="controls">
+                <button class="control-btn" id="prevBtn" title="Précédent">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+                </button>
+                <button class="control-btn play-pause paused" id="playPauseBtn" title="État: En pause">
+                    <svg class="play-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                    <svg class="pause-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                </button>
+                <button class="control-btn" id="nextBtn" title="Suivant">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Barre de progression -->
+        <div class="progress-container" id="progressContainer">
+            <div class="progress-bar" id="progressBar"></div>
+            <div class="progress-thumb" id="progressThumb"></div>
+            <span id="currentTime">0:00</span>
+            <span id="duration">0:00</span>
+        </div>
+        
+        <!-- Instructions -->
+        <div class="instructions">
+            <strong>🎵 on_listening</strong> | Connectez-vous à Spotify ou ouvrez YouTube pour la détection automatique
+        </div>
+    </div>
+    
+    <!-- Modal de configuration -->
+    <div id="configModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeConfigModal()">&times;</span>
+            <h2>⚙️ Configuration API Spotify</h2>
+            <p>Pour utiliser l'API Spotify, configure tes clés ci-dessous :</p>
+            
+            <div class="config-form">
+                <div class="form-group">
+                    <label for="clientId">Client ID :</label>
+                    <input type="text" id="clientId" placeholder="Ton Client ID Spotify">
+                </div>
+                <div class="form-group">
+                    <label for="redirectUri">Redirect URI :</label>
+                    <input type="text" id="redirectUri" value="http://localhost/callback.html" placeholder="URL de redirection">
+                </div>
+                <button onclick="saveConfig()" class="save-btn">Sauvegarder</button>
+            </div>
+            
+            <div class="config-instructions">
+                <h3>📝 Comment obtenir tes clés :</h3>
+                <ol>
+                    <li>Va sur <a href="https://developer.spotify.com/dashboard/" target="_blank">Spotify Developer Dashboard</a></li>
+                    <li>Crée une nouvelle application</li>
+                    <li>Copie le <strong>Client ID</strong> et <strong>Client Secret</strong></li>
+                    <li>Ajoute <code>http://localhost/callback.html</code> comme Redirect URI</li>
+                    <li>Colle le Client ID ici et sauvegarde</li>
+                </ol>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Script Spotify API -->
+    <script src="spotify-api.js"></script>
+    <!-- Script principal -->
+    <script src="renderer-spotify-api.js"></script>
+    
+    <!-- Script pour la modal de configuration -->
+    <script>
+        // Afficher la modal de configuration
+        function showConfigModal() {
+            document.getElementById('configModal').style.display = 'block';
+        }
+        
+        // Fermer la modal de configuration
+        function closeConfigModal() {
+            document.getElementById('configModal').style.display = 'none';
+        }
+        
+        // Sauvegarder la configuration
+        function saveConfig() {
+            const clientId = document.getElementById('clientId').value;
+            const redirectUri = document.getElementById('redirectUri').value;
+            
+            if (!clientId) {
+                alert('Veuillez entrer un Client ID');
+                return;
+            }
+            
+            // Sauvegarder dans localStorage
+            localStorage.setItem('spotify_client_id', clientId);
+            localStorage.setItem('spotify_redirect_uri', redirectUri);
+            
+            // Mettre à jour la configuration globale
+            window.spotifyConfig = {
+                clientId: clientId,
+                redirectUri: redirectUri,
+                scopes: ['user-read-currently-playing', 'user-read-playback-state']
+            };
+            
+            // Recharger la page pour appliquer les changements
+            alert('Configuration sauvegardée ! La page va se recharger.');
+            location.reload();
+        }
+        
+        // Charger la configuration au démarrage
+        document.addEventListener('DOMContentLoaded', () => {
+            const clientId = localStorage.getItem('spotify_client_id');
+            const redirectUri = localStorage.getItem('spotify_redirect_uri');
+            
+            if (clientId) {
+                document.getElementById('clientId').value = clientId;
+            }
+            if (redirectUri) {
+                document.getElementById('redirectUri').value = redirectUri;
+            }
+            
+            // Définir la configuration globale
+            window.spotifyConfig = {
+                clientId: clientId || '',
+                redirectUri: redirectUri || 'http://localhost/callback.html',
+                scopes: ['user-read-currently-playing', 'user-read-playback-state']
+            };
+        });
+        
+        // Fermer la modal en cliquant à l'extérieur
+        window.onclick = function(event) {
+            const modal = document.getElementById('configModal');
+            if (event.target === modal) {
+                closeConfigModal();
+            }
+        }
+    </script>
+    
+    <!-- Styles pour la modal -->
+    <style>
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+        
+        .modal-content {
+            background: #1a1a2e;
+            padding: 30px;
+            border-radius: 15px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            position: relative;
+            color: white;
+        }
+        
+        .close-modal {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            font-size: 24px;
+            cursor: pointer;
+            color: #ccc;
+        }
+        
+        .close-modal:hover {
+            color: white;
+        }
+        
+        .modal-content h2 {
+            margin-bottom: 15px;
+            color: #1db954;
+        }
+        
+        .modal-content p {
+            margin-bottom: 20px;
+            opacity: 0.8;
+        }
+        
+        .config-form {
+            margin-bottom: 20px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #333;
+            border-radius: 5px;
+            background: #0a0a1a;
+            color: white;
+            font-size: 14px;
+        }
+        
+        .form-group input:focus {
+            outline: none;
+            border-color: #1db954;
+        }
+        
+        .save-btn {
+            background: #1db954;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.3s ease;
+        }
+        
+        .save-btn:hover {
+            background: #1ed760;
+        }
+        
+        .config-instructions {
+            font-size: 13px;
+            opacity: 0.7;
+        }
+        
+        .config-instructions a {
+            color: #1db954;
+            text-decoration: none;
+        }
+        
+        .config-instructions a:hover {
+            text-decoration: underline;
+        }
+        
+        .config-instructions ol {
+            padding-left: 20px;
+            margin-top: 10px;
+        }
+        
+        .config-instructions li {
+            margin-bottom: 5px;
+        }
+        
+        .config-instructions code {
+            background: #0a0a1a;
+            padding: 2px 5px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+        }
+    </style>
+</body>
+</html>

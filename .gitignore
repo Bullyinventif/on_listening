@@ -32,3 +32,14 @@ Thumbs.db
 # Temporary files
 tmp/
 temp/
+
+# Configuration files (NE PAS COMMITER !)
+config.js
+config*.js
+
+# Token files
+*.token
+*.tokens
+
+# Local storage files
+localStorage.json
