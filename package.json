@@ -1,0 +1,24 @@
+{
+  "name": "vinyl-music-app",
+  "version": "1.0.0",
+  "description": "Application vinyle pour afficher la musique en cours",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [
+    "music",
+    "vinyl",
+    "now-playing"
+  ],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "animejs": "^5.0.1",
+    "electron": "^29.0.0"
+  },
+  "devDependencies": {
+    "electron-builder": "^24.9.0"
+  }
+}

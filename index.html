@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vinyl Music Display - Détection Spotify/YouTube</title>
+    <link rel="stylesheet" href="styles.css">
+    <!-- anime.js pour les animations -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Boutons de contrôle de la fenêtre -->
+        <div class="window-controls">
+            <button class="window-btn minimize" onclick="window.electronAPI?.minimizeApp()" title="Minimiser">−</button>
+            <button class="window-btn close" onclick="window.electronAPI?.closeApp()" title="Fermer">×</button>
+        </div>
+        
+        <!-- Fond dégradé animé -->
+        <div class="gradient-bg" id="gradientBg"></div>
+        
+        <!-- Effets de fond (poussière, particules) -->
+        <div class="particles-container" id="particles"></div>
+        
+        <!-- Conteneur principal -->
+        <div class="vinyl-container">
+            <!-- Plateau du tourne-disque -->
+            <div class="turntable-base" id="turntableBase">
+                <div class="turntable-shadow"></div>
+                <div class="turntable-ring"></div>
+            </div>
+            
+            <!-- Disque vinyle avec effets -->
+            <div class="vinyl-record-container" id="vinylContainer">
+                <div class="vinyl-record" id="vinylRecord">
+                    <div class="vinyl-hole" id="vinylHole"></div>
+                    <div class="vinyl-grooves" id="vinylGrooves"></div>
+                    <div class="vinyl-label" id="vinylLabel"></div>
+                    <img src="" alt="Pochette album" id="albumArt" class="album-art">
+                    <div class="vinyl-highlight" id="vinylHighlight"></div>
+                    <div class="vinyl-reflection" id="vinylReflection"></div>
+                </div>
+                <!-- Poussière sur le vinyle -->
+                <div class="dust-particles" id="dustParticles"></div>
+            </div>
+            
+            <!-- Bras de lecture avec physique -->
+            <div class="tonearm-container" id="tonearmContainer">
+                <div class="tonearm-pivot" id="tonearmPivot"></div>
+                <div class="tonearm" id="tonearm">
+                    <div class="tonearm-base"></div>
+                    <div class="tonearm-arm" id="tonearmArm"></div>
+                    <div class="tonearm-head" id="tonearmHead">
+                        <div class="needle" id="needle"></div>
+                        <div class="needle-light" id="needleLight"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Bouton de lecture/pause sur le vinyle (pour la démo) -->
+            <div class="vinyl-play-btn" id="vinylPlayBtn">
+                <span>▶</span>
+            </div>
+        </div>
+        
+        <!-- Informations de la musique avec animations -->
+        <div class="music-info-container" id="musicInfo">
+            <div class="music-info">
+                <h1 id="trackTitle" class="track-title">Détection en cours...</h1>
+                <div class="artist-album">
+                    <p id="artistName" class="artist-name"></p>
+                    <span class="separator">•</span>
+                    <p id="albumName" class="album-name"></p>
+                </div>
+            </div>
+            <!-- Visualiseur audio (simulé) -->
+            <div class="audio-visualizer" id="audioVisualizer">
+                <div class="bar"></div>
+                <div class="bar"></div>
+                <div class="bar"></div>
+                <div class="bar"></div>
+                <div class="bar"></div>
+                <div class="bar"></div>
+                <div class="bar"></div>
+                <div class="bar"></div>
+                <div class="bar"></div>
+                <div class="bar"></div>
+            </div>
+        </div>
+        
+        <!-- Contrôles (pour la démo, ne contrôlent pas la musique réelle) -->
+        <div class="controls-container" id="controls">
+            <div class="controls">
+                <button class="control-btn" id="prevBtn" title="Précédent">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+                </button>
+                <button class="control-btn play-pause paused" id="playPauseBtn" title="Lecture/Pause">
+                    <svg class="play-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                    <svg class="pause-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                </button>
+                <button class="control-btn" id="nextBtn" title="Suivant">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Barre de progression (simulée) -->
+        <div class="progress-container" id="progressContainer">
+            <div class="progress-bar" id="progressBar"></div>
+            <div class="progress-thumb" id="progressThumb"></div>
+            <span id="currentTime">0:00</span>
+            <span id="duration">0:00</span>
+        </div>
+        
+        <!-- Instructions -->
+        <div class="instructions">
+            🎵 Ouvrez Spotify, YouTube ou Windows Media Player pour voir la détection automatique
+        </div>
+    </div>
+    
+    <!-- Script principal (détection uniquement) -->
+    <script src="renderer-simple.js"></script>
+</body>
+</html>

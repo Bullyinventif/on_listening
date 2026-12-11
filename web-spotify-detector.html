@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vinyl Spotify Detector - Détection Automatique</title>
+    <style>
+        /* ============================================
+           VINYL SPOTIFY DETECTOR
+           Version web autonome pour détecter la musique
+           ============================================ */
+        
+        :root {
+            --primary-color: #ffffff;
+            --secondary-color: rgba(255, 255, 255, 0.8);
+            --accent-color: #1db954; /* Couleur Spotify */
+            --shadow-color: rgba(0, 0, 0, 0.5);
+            --dust-color: rgba(255, 255, 255, 0.3);
+            --vinyl-speed: 33.333s;
+            --transition-speed: 0.3s;
+            --easing: cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+            background: #000;
+            color: var(--primary-color);
+            min-height: 100vh;
+        }
+        
+        .app-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        
+        /* Fond dégradé animé */
+        .gradient-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0a0a1a 0%, #1a1a2e 50%, #0f0f23 100%);
+            z-index: -2;
+            transition: background 2s ease;
+            filter: blur(0px);
+            animation: bgPulse 8s ease-in-out infinite;
+        }
+        
+        @keyframes bgPulse {
+            0%, 100% { filter: blur(0px) brightness(1); }
+            50% { filter: blur(0.5px) brightness(1.05); }
+        }
+        
+        /* Particules de fond */
+        .particles-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+            overflow: hidden;
+        }
+        
+        .particle {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: var(--dust-color);
+            border-radius: 50%;
+            opacity: 0;
+            animation: float 15s infinite ease-in-out;
+        }
+        
+        @keyframes float {
+            0% { opacity: 0; transform: translateY(100vh) rotate(0deg); }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { opacity: 0; transform: translateY(-100vh) rotate(720deg); }
+        }
+        
+        /* Conteneur du vinyle */
+        .vinyl-container {
+            position: relative;
+            width: 450px;
+            height: 450px;
+            margin-bottom: 40px;
+            perspective: 1000px;
+        }
+        
+        /* Plateau du tourne-disque */
+        .turntable-base {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 480px;
+            height: 480px;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #1a1a2e, #0f0f1a);
+            box-shadow: 
+                0 0 0 20px #0a0a1a,
+                0 0 0 40px #05050a,
+                inset 0 0 30px rgba(0, 0, 0, 0.5),
+                0 30px 60px rgba(0, 0, 0, 0.5);
+            z-index: 1;
+            animation: turntableShadow 10s ease-in-out infinite;
+        }
+        
+        .turntable-shadow {
+            position: absolute;
+            bottom: -50px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 500px;
+            height: 50px;
+            background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.3), transparent);
+            border-radius: 50%;
+            filter: blur(20px);
+        }
+        
+        .turntable-ring {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            bottom: 10px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            box-shadow: 
+                inset 0 0 20px rgba(255, 255, 255, 0.05),
+                0 0 20px rgba(255, 255, 255, 0.1);
+        }
+        
+        @keyframes turntableShadow {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.01); }
+        }
+        
+        /* Conteneur du disque vinyle */
+        .vinyl-record-container {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 300px;
+            height: 300px;
+            z-index: 10;
+        }
+        
+        /* Disque vinyle */
+        .vinyl-record {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: linear-gradient(145deg, #0a0a1a, #1a1a2e);
+            box-shadow: 
+                0 0 0 5px #05050a,
+                0 0 0 10px #0a0a1a,
+                0 0 30px rgba(0, 0, 0, 0.8),
+                inset 0 0 30px rgba(0, 0, 0, 0.5);
+            transform-style: preserve-3d;
+            transition: transform 0.5s ease;
+        }
+        
+        .vinyl-record.playing {
+            animation: spin 33.333s linear infinite;
+        }
+        
+        .vinyl-record.paused {
+            animation: none;
+        }
+        
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Trou central */
+        .vinyl-hole {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 45px;
+            height: 45px;
+            background: linear-gradient(145deg, #05050a, #1a1a2e);
+            border-radius: 50%;
+            border: 3px solid #0a0a1a;
+            box-shadow: 
+                inset 0 0 15px rgba(0, 0, 0, 0.8),
+                0 0 15px rgba(0, 0, 0, 0.5);
+            z-index: 5;
+        }
+        
+        .vinyl-hole::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 15px;
+            height: 15px;
+            background: linear-gradient(145deg, #333, #555);
+            border-radius: 50%;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+        
+        /* Sillons du vinyle */
+        .vinyl-grooves {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: 
+                repeating-conic-gradient(
+                    from 0deg,
+                    transparent 0deg,
+                    transparent 1deg,
+                    rgba(255, 255, 255, 0.03) 1deg,
+                    rgba(255, 255, 255, 0.03) 2deg
+                );
+            opacity: 0.5;
+            transition: background 1s ease;
+        }
+        
+        /* Étiquette du vinyle */
+        .vinyl-label {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 120px;
+            height: 120px;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            color: rgba(255, 255, 255, 0.3);
+            text-align: center;
+            z-index: 3;
+            transition: all 0.5s ease;
+        }
+        
+        /* Image de l'album */
+        .album-art {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            opacity: 0.7;
+            transition: opacity 0.5s ease;
+            z-index: 2;
+        }
+        
+        .album-art:hover {
+            opacity: 0.9;
+        }
+        
+        /* Reflets sur le vinyle */
+        .vinyl-highlight {
+            position: absolute;
+            top: 10%;
+            left: 10%;
+            width: 40%;
+            height: 40%;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), transparent);
+            border-radius: 50%;
+            opacity: 0.5;
+            filter: blur(10px);
+            z-index: 4;
+            transition: all 0.5s ease;
+        }
+        
+        .vinyl-reflection {
+            position: absolute;
+            bottom: 15%;
+            right: 15%;
+            width: 30%;
+            height: 30%;
+            background: linear-gradient(-45deg, rgba(255, 255, 255, 0.05), transparent);
+            border-radius: 50%;
+            opacity: 0.3;
+            filter: blur(5px);
+            z-index: 4;
+            transition: all 0.5s ease;
+        }
+        
+        /* Poussière sur le vinyle */
+        .dust-particles {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 6;
+        }
+        
+        .dust-particle {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: rgba(255, 255, 255, 0.4);
+            border-radius: 50%;
+            opacity: 0;
+            animation: dustFloat 10s infinite ease-in-out;
+        }
+        
+        @keyframes dustFloat {
+            0% { opacity: 0; transform: translateY(0) rotate(0deg) scale(0.5); }
+            50% { opacity: 1; transform: translateY(-20px) rotate(180deg) scale(1); }
+            100% { opacity: 0; transform: translateY(0) rotate(360deg) scale(0.5); }
+        }
+        
+        /* Bras de lecture */
+        .tonearm-container {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 200px;
+            height: 200px;
+            z-index: 20;
+        }
+        
+        .tonearm-pivot {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            width: 20px;
+            height: 20px;
+            background: linear-gradient(145deg, #2a2a3e, #1a1a2e);
+            border-radius: 50%;
+            box-shadow: 
+                0 0 10px rgba(0, 0, 0, 0.5),
+                inset 0 0 10px rgba(0, 0, 0, 0.5);
+            z-index: 25;
+        }
+        
+        .tonearm {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            transform-origin: 0 0;
+            transform: rotate(-30deg);
+            transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 20;
+        }
+        
+        .tonearm.playing {
+            transform: rotate(0deg);
+        }
+        
+        .tonearm-base {
+            position: absolute;
+            top: -10px;
+            left: -10px;
+            width: 20px;
+            height: 20px;
+            background: linear-gradient(145deg, #333, #555);
+            border-radius: 50%;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+        
+        .tonearm-arm {
+            width: 120px;
+            height: 6px;
+            background: linear-gradient(to right, #2a2a3e, #4a4a5e, #2a2a3e);
+            border-radius: 3px;
+            box-shadow: 
+                0 0 10px rgba(0, 0, 0, 0.3),
+                inset 0 0 5px rgba(255, 255, 255, 0.1);
+            transform-origin: 0 0;
+            position: relative;
+        }
+        
+        .tonearm-arm::before {
+            content: '';
+            position: absolute;
+            top: -1px;
+            left: 0;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(to right, rgba(255, 255, 255, 0.2), transparent);
+            border-radius: 1px;
+        }
+        
+        .tonearm-head {
+            position: absolute;
+            top: -10px;
+            left: 110px;
+            width: 25px;
+            height: 25px;
+            background: linear-gradient(145deg, #3a3a4e, #5a5a6e);
+            border-radius: 50%;
+            box-shadow: 
+                0 0 15px rgba(0, 0, 0, 0.5),
+                inset 0 0 10px rgba(0, 0, 0, 0.5);
+            transform-origin: center;
+            transition: transform 0.1s ease;
+        }
+        
+        .tonearm-head.playing {
+            animation: headVibrate 0.1s ease-in-out infinite;
+        }
+        
+        @keyframes headVibrate {
+            0%, 100% { transform: rotate(0deg); }
+            50% { transform: rotate(1deg); }
+        }
+        
+        .needle {
+            position: absolute;
+            top: 50%;
+            left: 100%;
+            width: 30px;
+            height: 2px;
+            background: linear-gradient(to right, #666, #999);
+            transform-origin: 0 0;
+            transform: rotate(20deg);
+            border-radius: 1px;
+        }
+        
+        .needle::before {
+            content: '';
+            position: absolute;
+            top: -1px;
+            left: 0;
+            width: 100%;
+            height: 1px;
+            background: linear-gradient(to right, rgba(255, 255, 255, 0.3), transparent);
+            border-radius: 1px;
+        }
+        
+        .needle-light {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 4px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 50%;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .tonearm.playing .needle-light {
+            opacity: 1;
+        }
+        
+        /* Bouton de lecture sur le vinyle */
+        .vinyl-play-btn {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 60px;
+            height: 60px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            color: white;
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 15;
+            backdrop-filter: blur(10px);
+        }
+        
+        .vinyl-play-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.5);
+            transform: translate(-50%, -50%) scale(1.1);
+        }
+        
+        .vinyl-container:hover .vinyl-play-btn {
+            opacity: 1;
+        }
+        
+        /* Informations de la musique */
+        .music-info-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            margin-bottom: 30px;
+            z-index: 10;
+        }
+        
+        .music-info {
+            text-align: center;
+            animation: fadeInUp 0.5s ease-out;
+        }
+        
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .track-title {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+            letter-spacing: 0.5px;
+        }
+        
+        .artist-album {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-size: 16px;
+            opacity: 0.8;
+        }
+        
+        .artist-name {
+            font-weight: 500;
+        }
+        
+        .album-name {
+            font-weight: 300;
+        }
+        
+        .separator {
+            color: rgba(255, 255, 255, 0.5);
+        }
+        
+        /* Visualiseur audio (simulé) */
+        .audio-visualizer {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 4px;
+            height: 40px;
+            margin-top: 15px;
+            opacity: 0.7;
+            transition: opacity 0.3s ease;
+        }
+        
+        .audio-visualizer.active {
+            opacity: 1;
+        }
+        
+        .audio-visualizer .bar {
+            width: 4px;
+            height: 20px;
+            background: linear-gradient(to top, #1db954, #1ed760, #ff6b6b);
+            border-radius: 2px;
+            transition: height 0.1s ease;
+            transform-origin: bottom;
+        }
+        
+        .audio-visualizer .bar:nth-child(1) { animation: visualize 0.5s ease-in-out infinite; animation-delay: 0s; }
+        .audio-visualizer .bar:nth-child(2) { animation: visualize 0.5s ease-in-out infinite; animation-delay: 0.1s; }
+        .audio-visualizer .bar:nth-child(3) { animation: visualize 0.5s ease-in-out infinite; animation-delay: 0.2s; }
+        .audio-visualizer .bar:nth-child(4) { animation: visualize 0.5s ease-in-out infinite; animation-delay: 0.3s; }
+        .audio-visualizer .bar:nth-child(5) { animation: visualize 0.5s ease-in-out infinite; animation-delay: 0.4s; }
+        .audio-visualizer .bar:nth-child(6) { animation: visualize 0.5s ease-in-out infinite; animation-delay: 0.3s; }
+        .audio-visualizer .bar:nth-child(7) { animation: visualize 0.5s ease-in-out infinite; animation-delay: 0.2s; }
+        .audio-visualizer .bar:nth-child(8) { animation: visualize 0.5s ease-in-out infinite; animation-delay: 0.1s; }
+        .audio-visualizer .bar:nth-child(9) { animation: visualize 0.5s ease-in-out infinite; animation-delay: 0s; }
+        .audio-visualizer .bar:nth-child(10) { animation: visualize 0.5s ease-in-out infinite; animation-delay: 0.1s; }
+        
+        @keyframes visualize {
+            0%, 100% { height: 10px; }
+            50% { height: 35px; }
+        }
+        
+        /* Contrôles (indiquent l'état mais ne contrôlent pas la musique) */
+        .controls-container {
+            position: relative;
+            width: 100%;
+            max-width: 400px;
+            margin-bottom: 20px;
+            z-index: 10;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+        }
+        
+        .control-btn {
+            width: 55px;
+            height: 55px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            cursor: pointer;
+            transition: all var(--transition-speed) var(--easing);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+        }
+        
+        .control-btn svg {
+            width: 24px;
+            height: 24px;
+        }
+        
+        .control-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.4);
+            transform: scale(1.1);
+            box-shadow: 0 6px 30px rgba(0, 0, 0, 0.4);
+        }
+        
+        .control-btn:active {
+            transform: scale(0.95);
+        }
+        
+        .control-btn.play-pause {
+            width: 65px;
+            height: 65px;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.1));
+            border-color: rgba(255, 255, 255, 0.3);
+        }
+        
+        .control-btn.play-pause:hover {
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.2));
+        }
+        
+        .play-icon { display: block; }
+        .pause-icon { display: none; }
+        .control-btn.play-pause.paused .play-icon { display: block; }
+        .control-btn.play-pause.paused .pause-icon { display: none; }
+        .control-btn.play-pulse .play-icon { display: none; }
+        .control-btn.play-pulse .pause-icon { display: block; }
+        
+        /* Barre de progression (simulée) */
+        .progress-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            width: 100%;
+            max-width: 400px;
+            z-index: 10;
+            margin-bottom: 20px;
+        }
+        
+        .progress-bar {
+            flex: 1;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+        }
+        
+        .progress-bar::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            width: var(--progress, 0%);
+            background: linear-gradient(90deg, #1db954, #1ed760, #ff6b6b);
+            border-radius: 2px;
+            transition: width 0.3s ease;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+        }
+        
+        .progress-thumb {
+            position: absolute;
+            top: 50%;
+            left: var(--progress, 0%);
+            transform: translate(-50%, -50%);
+            width: 14px;
+            height: 14px;
+            background: #1db954;
+            border-radius: 50%;
+            box-shadow: 0 0 10px rgba(29, 185, 84, 0.5);
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .progress-container:hover .progress-thumb {
+            opacity: 1;
+        }
+        
+        .progress-container span {
+            font-size: 12px;
+            opacity: 0.7;
+            min-width: 40px;
+            text-align: center;
+            font-family: 'Courier New', monospace;
+        }
+        
+        /* Instructions */
+        .instructions {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            padding: 12px 24px;
+            border-radius: 25px;
+            font-size: 13px;
+            opacity: 0.9;
+            z-index: 10;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        
+        .instructions strong {
+            color: #1db954;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .vinyl-container { width: 350px; height: 350px; }
+            .turntable-base { width: 380px; height: 380px; }
+            .vinyl-record-container { width: 250px; height: 250px; }
+            .track-title { font-size: 22px; }
+            .artist-album { font-size: 14px; }
+            .controls { gap: 15px; }
+            .control-btn { width: 45px; height: 45px; }
+            .control-btn.play-pause { width: 55px; height: 55px; }
+            .control-btn svg { width: 20px; height: 20px; }
+            .progress-container { max-width: 300px; }
+            .instructions { font-size: 11px; padding: 8px 16px; }
+        }
+        
+        @media (max-width: 480px) {
+            .vinyl-container { width: 280px; height: 280px; }
+            .turntable-base { width: 310px; height: 310px; }
+            .vinyl-record-container { width: 200px; height: 200px; }
+            .track-title { font-size: 18px; }
+            .artist-album { font-size: 12px; }
+            .control-btn { width: 40px; height: 40px; }
+            .control-btn.play-pause { width: 50px; height: 50px; }
+            .instructions { font-size: 10px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Fond dégradé animé -->
+        <div class="gradient-bg" id="gradientBg"></div>
+        
+        <!-- Effets de fond (poussière, particules) -->
+        <div class="particles-container" id="particles"></div>
+        
+        <!-- Conteneur principal -->
+        <div class="vinyl-container">
+            <!-- Plateau du tourne-disque -->
+            <div class="turntable-base" id="turntableBase">
+                <div class="turntable-shadow"></div>
+                <div class="turntable-ring"></div>
+            </div>
+            
+            <!-- Disque vinyle avec effets -->
+            <div class="vinyl-record-container" id="vinylContainer">
+                <div class="vinyl-record" id="vinylRecord">
+                    <div class="vinyl-hole" id="vinylHole"></div>
+                    <div class="vinyl-grooves" id="vinylGrooves"></div>
+                    <div class="vinyl-label" id="vinylLabel"></div>
+                    <img src="" alt="Pochette album" id="albumArt" class="album-art">
+                    <div class="vinyl-highlight" id="vinylHighlight"></div>
+                    <div class="vinyl-reflection" id="vinylReflection"></div>
+                </div>
+                <!-- Poussière sur le vinyle -->
+                <div class="dust-particles" id="dustParticles"></div>
+            </div>
+            
+            <!-- Bras de lecture -->
+            <div class="tonearm-container" id="tonearmContainer">
+                <div class="tonearm-pivot" id="tonearmPivot"></div>
+                <div class="tonearm" id="tonearm">
+                    <div class="tonearm-base"></div>
+                    <div class="tonearm-arm" id="tonearmArm"></div>
+                    <div class="tonearm-head" id="tonearmHead">
+                        <div class="needle" id="needle"></div>
+                        <div class="needle-light" id="needleLight"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Informations de la musique -->
+        <div class="music-info-container" id="musicInfo">
+            <div class="music-info">
+                <h1 id="trackTitle" class="track-title">Détection en cours...</h1>
+                <div class="artist-album">
+                    <p id="artistName" class="artist-name"></p>
+                    <span class="separator">•</span>
+                    <p id="albumName" class="album-name"></p>
+                </div>
+            </div>
+            <!-- Visualiseur audio -->
+            <div class="audio-visualizer" id="audioVisualizer">
+                <div class="bar"></div>
+                <div class="bar"></div>
+                <div class="bar"></div>
+                <div class="bar"></div>
+                <div class="bar"></div>
+                <div class="bar"></div>
+                <div class="bar"></div>
+                <div class="bar"></div>
+                <div class="bar"></div>
+                <div class="bar"></div>
+            </div>
+        </div>
+        
+        <!-- Contrôles (affichent l'état mais ne contrôlent pas) -->
+        <div class="controls-container" id="controls">
+            <div class="controls">
+                <button class="control-btn" id="prevBtn" title="Précédent">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+                </button>
+                <button class="control-btn play-pause paused" id="playPauseBtn" title="État: En pause">
+                    <svg class="play-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                    <svg class="pause-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                </button>
+                <button class="control-btn" id="nextBtn" title="Suivant">
+                    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Barre de progression -->
+        <div class="progress-container" id="progressContainer">
+            <div class="progress-bar" id="progressBar"></div>
+            <div class="progress-thumb" id="progressThumb"></div>
+            <span id="currentTime">0:00</span>
+            <span id="duration">0:00</span>
+        </div>
+        
+        <!-- Instructions -->
+        <div class="instructions">
+            <strong>🎵 Vinyl Spotify Detector</strong> | Ouvrez <strong>Spotify</strong>, <strong>YouTube</strong> ou <strong>Windows Media Player</strong> pour voir la détection automatique
+        </div>
+    </div>
+    
+    <!-- anime.js pour les animations -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    
+    <script>
+        // ============================================
+        // VINYL SPOTIFY DETECTOR
+        // Version web autonome - Détection UNIQUEMENT
+        // ============================================
+        
+        // Variables globales
+        let currentTrack = null;
+        let isPlaying = false;
+        let detectionInterval = null;
+        let colorPalette = [];
+        let particles = [];
+        let dustParticles = [];
+        
+        // Éléments DOM
+        const vinylRecord = document.getElementById('vinylRecord');
+        const vinylGrooves = document.getElementById('vinylGrooves');
+        const vinylLabel = document.getElementById('vinylLabel');
+        const vinylHole = document.getElementById('vinylHole');
+        const vinylHighlight = document.getElementById('vinylHighlight');
+        const vinylReflection = document.getElementById('vinylReflection');
+        const albumArt = document.getElementById('albumArt');
+        const trackTitle = document.getElementById('trackTitle');
+        const artistName = document.getElementById('artistName');
+        const albumName = document.getElementById('albumName');
+        const playPauseBtn = document.getElementById('playPauseBtn');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const progressBar = document.getElementById('progressBar');
+        const progressThumb = document.getElementById('progressThumb');
+        const currentTimeEl = document.getElementById('currentTime');
+        const durationEl = document.getElementById('duration');
+        const tonearm = document.getElementById('tonearm');
+        const tonearmHead = document.getElementById('tonearmHead');
+        const needleLight = document.getElementById('needleLight');
+        const gradientBg = document.getElementById('gradientBg');
+        const particlesContainer = document.getElementById('particles');
+        const dustParticlesContainer = document.getElementById('dustParticles');
+        const audioVisualizer = document.getElementById('audioVisualizer');
+        const musicInfo = document.getElementById('musicInfo');
+        
+        // ============================================
+        // INITIALISATION
+        // ============================================
+        function init() {
+            console.log('🎵 Initialisation de Vinyl Spotify Detector...');
+            
+            // Initialiser les particules
+            initParticles();
+            initDustParticles();
+            
+            // Configurer les contrôles (pour l'affichage uniquement)
+            setupControls();
+            
+            // Initialiser la détection
+            initDetection();
+            
+            // Démarrer la boucle de détection
+            startDetectionLoop();
+            
+            console.log('✅ Initialisation terminée !');
+            console.log('🎵 Attente de la détection d\'une musique...');
+        }
+        
+        // ============================================
+        // INITIALISATION DES PARTICULES
+        // ============================================
+        function initParticles() {
+            particles = [];
+            const particleCount = 30;
+            
+            for (let i = 0; i < particleCount; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = `${Math.random() * 100}%`;
+                particle.style.top = `${Math.random() * 100}%`;
+                particle.style.width = `${Math.random() * 3 + 1}px`;
+                particle.style.height = `${Math.random() * 3 + 1}px`;
+                particle.style.opacity = Math.random() * 0.5 + 0.2;
+                particle.style.animationDuration = `${Math.random() * 20 + 10}s`;
+                particle.style.animationDelay = `${Math.random() * 10}s`;
+                particlesContainer.appendChild(particle);
+                particles.push(particle);
+            }
+        }
+        
+        function initDustParticles() {
+            dustParticles = [];
+            const dustCount = 15;
+            
+            for (let i = 0; i < dustCount; i++) {
+                const dust = document.createElement('div');
+                dust.className = 'dust-particle';
+                const angle = Math.random() * Math.PI * 2;
+                const distance = Math.random() * 120 + 20;
+                dust.style.left = `calc(50% + ${Math.cos(angle) * distance}px)`;
+                dust.style.top = `calc(50% + ${Math.sin(angle) * distance}px)`;
+                dust.style.width = `${Math.random() * 3 + 1}px`;
+                dust.style.height = `${Math.random() * 3 + 1}px`;
+                dust.style.opacity = Math.random() * 0.6 + 0.2;
+                dust.style.animationDuration = `${Math.random() * 10 + 5}s`;
+                dust.style.animationDelay = `${Math.random() * 5}s`;
+                dustParticlesContainer.appendChild(dust);
+                dustParticles.push(dust);
+            }
+        }
+        
+        // ============================================
+        // INITIALISATION DE LA DÉTECTION
+        // ============================================
+        function initDetection() {
+            console.log('🔍 Initialisation de la détection de musique...');
+            
+            if ('mediaSession' in navigator) {
+                console.log('✅ MediaSession API disponible');
+                
+                if (navigator.mediaSession.setActionHandler) {
+                    navigator.mediaSession.setActionHandler('play', () => {
+                        console.log('▶ Lecture démarrée');
+                        isPlaying = true;
+                        updatePlayState();
+                    });
+                    
+                    navigator.mediaSession.setActionHandler('pause', () => {
+                        console.log('⏸ Lecture en pause');
+                        isPlaying = false;
+                        updatePlayState();
+                    });
+                }
+            } else {
+                console.log('⚠️ MediaSession API non disponible');
+            }
+        }
+        
+        // ============================================
+        // BOUCLE DE DÉTECTION
+        // ============================================
+        function startDetectionLoop() {
+            console.log('🔄 Démarrage de la boucle de détection...');
+            detectCurrentMusic();
+            detectionInterval = setInterval(detectCurrentMusic, 2000);
+        }
+        
+        // ============================================
+        // DÉTECTION DE LA MUSIQUE EN COURS
+        // ============================================
+        async function detectCurrentMusic() {
+            try {
+                // Vérifier MediaSession API
+                if (navigator.mediaSession && navigator.mediaSession.metadata) {
+                    const metadata = navigator.mediaSession.metadata;
+                    const newTrack = {
+                        title: metadata.title || '',
+                        artist: metadata.artist || '',
+                        album: metadata.album || '',
+                        artwork: metadata.artwork ? metadata.artwork[0]?.src : null,
+                        source: 'MediaSession'
+                    };
+                    
+                    // Vérifier si le morceau a changé
+                    if (!currentTrack || 
+                        currentTrack.title !== newTrack.title || 
+                        currentTrack.artist !== newTrack.artist) {
+                        
+                        currentTrack = newTrack;
+                        isPlaying = navigator.mediaSession.playbackState === 'playing';
+                        
+                        console.log('🎵 Nouveau morceau détecté:', currentTrack.title, 'par', currentTrack.artist);
+                        updateUI();
+                        animateTrackChange();
+                        return;
+                    }
+                    
+                    // Mettre à jour l'état de lecture
+                    isPlaying = navigator.mediaSession.playbackState === 'playing';
+                    updatePlayState();
+                    return;
+                }
+                
+                // Si aucune musique n'est détectée
+                if (!currentTrack) {
+                    showNoMusicMessage();
+                }
+                
+            } catch (error) {
+                console.error('❌ Erreur lors de la détection:', error);
+            }
+        }
+        
+        // ============================================
+        // AFFICHER UN MESSAGE SI AUCUNE MUSIQUE
+        // ============================================
+        function showNoMusicMessage() {
+            if (!currentTrack) {
+                trackTitle.textContent = 'Aucune musique détectée';
+                artistName.textContent = 'Ouvrez Spotify ou YouTube';
+                albumName.textContent = 'La détection est automatique';
+                albumArt.src = '';
+                albumArt.style.display = 'none';
+                resetToDefaultColors();
+                
+                // Animation pour attirer l'attention
+                anime({
+                    targets: trackTitle,
+                    opacity: [0.5, 1, 0.5],
+                    duration: 2000,
+                    easing: 'easeInOutSine',
+                    loop: true
+                });
+            }
+        }
+        
+        // ============================================
+        // MISE À JOUR DE L'INTERFACE
+        // ============================================
+        function updateUI() {
+            if (currentTrack) {
+                trackTitle.textContent = currentTrack.title || 'Titre inconnu';
+                artistName.textContent = currentTrack.artist || 'Artiste inconnu';
+                albumName.textContent = currentTrack.album || 'Album inconnu';
+                
+                if (currentTrack.artwork) {
+                    loadAlbumArt(currentTrack.artwork);
+                } else {
+                    albumArt.src = '';
+                    albumArt.style.display = 'none';
+                    resetToDefaultColors();
+                }
+                
+                if (currentTrack.title) {
+                    vinylLabel.textContent = currentTrack.title.substring(0, 20);
+                }
+                
+                musicInfo.classList.add('fade-in');
+                anime.remove(trackTitle);
+            } else {
+                showNoMusicMessage();
+            }
+            
+            updatePlayState();
+        }
+        
+        // ============================================
+        // MISE À JOUR DE L'ÉTAT DE LECTURE
+        // ============================================
+        function updatePlayState() {
+            if (isPlaying) {
+                vinylRecord.classList.add('playing');
+                vinylRecord.classList.remove('paused');
+                tonearm.classList.add('playing');
+                tonearmHead.classList.add('playing');
+                needleLight.style.opacity = '1';
+                audioVisualizer.classList.add('active');
+                
+                playPauseBtn.classList.add('playing');
+                playPauseBtn.classList.remove('paused');
+                playPauseBtn.title = 'État: En lecture';
+                
+                animateTonearm('play');
+            } else {
+                vinylRecord.classList.remove('playing');
+                vinylRecord.classList.add('paused');
+                tonearm.classList.remove('playing');
+                tonearmHead.classList.remove('playing');
+                needleLight.style.opacity = '0';
+                audioVisualizer.classList.remove('active');
+                
+                playPauseBtn.classList.remove('playing');
+                playPauseBtn.classList.add('paused');
+                playPauseBtn.title = 'État: En pause';
+                
+                animateTonearm('pause');
+            }
+        }
+        
+        // ============================================
+        // ANIMATION DU BRAS DE LECTURE
+        // ============================================
+        function animateTonearm(action) {
+            if (action === 'play') {
+                anime({
+                    targets: tonearm,
+                    rotate: 0,
+                    duration: 800,
+                    easing: 'easeOutElastic'
+                });
+            } else {
+                anime({
+                    targets: tonearm,
+                    rotate: -30,
+                    duration: 500,
+                    easing: 'easeInOutSine'
+                });
+            }
+        }
+        
+        // ============================================
+        // ANIMATION DE CHANGEMENT DE MORCEAU
+        // ============================================
+        function animateTrackChange() {
+            anime({
+                targets: vinylRecord,
+                scale: [1, 0.95, 1],
+                duration: 500,
+                easing: 'easeInOutSine'
+            });
+            
+            anime({
+                targets: trackTitle,
+                translateY: [20, 0],
+                opacity: [0, 1],
+                duration: 500,
+                easing: 'easeOutSine'
+            });
+            
+            anime({
+                targets: [artistName, albumName],
+                translateY: [10, 0],
+                opacity: [0, 1],
+                duration: 500,
+                easing: 'easeOutSine',
+                delay: 100
+            });
+        }
+        
+        // ============================================
+        // RÉINITIALISER AUX COULEURS PAR DÉFAUT
+        // ============================================
+        function resetToDefaultColors() {
+            gradientBg.style.background = 'linear-gradient(135deg, #0a0a1a 0%, #1a1a2e 50%, #0f0f23 100%)';
+            
+            vinylGrooves.style.background = `
+                repeating-conic-gradient(
+                    from 0deg,
+                    transparent 0deg,
+                    transparent 1deg,
+                    rgba(255, 255, 255, 0.03) 1deg,
+                    rgba(255, 255, 255, 0.03) 2deg
+                )
+            `;
+            
+            vinylHighlight.style.background = 'linear-gradient(135deg, rgba(255, 255, 255, 0.1), transparent)';
+            vinylReflection.style.background = 'linear-gradient(-45deg, rgba(255, 255, 255, 0.05), transparent)';
+            vinylHole.style.background = 'linear-gradient(145deg, #05050a, #1a1a2e)';
+            vinylLabel.style.background = 'radial-gradient(circle, rgba(255, 255, 255, 0.1) 0%, transparent 70%)';
+            vinylLabel.style.color = 'rgba(255, 255, 255, 0.3)';
+            
+            particles.forEach(p => {
+                p.style.background = 'rgba(255, 255, 255, 0.3)';
+            });
+            
+            dustParticles.forEach(d => {
+                d.style.background = 'rgba(255, 255, 255, 0.4)';
+            });
+        }
+        
+        // ============================================
+        // CHARGEMENT DE L'IMAGE DE L'ALBUM
+        // ============================================
+        async function loadAlbumArt(url) {
+            try {
+                albumArt.src = url;
+                albumArt.style.display = 'block';
+                
+                await new Promise((resolve, reject) => {
+                    const img = new Image();
+                    img.crossOrigin = 'anonymous';
+                    img.onload = () => {
+                        albumArt.src = url;
+                        resolve();
+                    };
+                    img.onerror = () => {
+                        const img2 = new Image();
+                        img2.onload = resolve;
+                        img2.onerror = () => {
+                            albumArt.src = '';
+                            albumArt.style.display = 'none';
+                            reject(new Error('Erreur de chargement'));
+                        };
+                        img2.src = url;
+                    };
+                    img.src = url;
+                });
+                
+                await extractColorsFromImage(albumArt);
+                applyColorsToVinyl();
+                
+            } catch (error) {
+                console.error('❌ Erreur:', error);
+                albumArt.src = '';
+                albumArt.style.display = 'none';
+                resetToDefaultColors();
+            }
+        }
+        
+        // ============================================
+        // EXTRACTION DES COULEURS
+        // ============================================
+        async function extractColorsFromImage(img) {
+            return new Promise((resolve) => {
+                if (!img.complete) {
+                    img.onload = () => extractColorsFromImage(img).then(resolve);
+                    return;
+                }
+                
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                const width = Math.min(img.naturalWidth || img.width, 100);
+                const height = Math.min(img.naturalHeight || img.height, 100);
+                canvas.width = width;
+                canvas.height = height;
+                
+                ctx.drawImage(img, 0, 0, width, height);
+                const imageData = ctx.getImageData(0, 0, width, height);
+                const data = imageData.data;
+                
+                colorPalette = extractColorPalette(data, width, height);
+                resolve();
+            });
+        }
+        
+        function extractColorPalette(data, width, height) {
+            const palette = [];
+            const colorCounts = {};
+            const step = Math.max(1, Math.floor(width / 5));
+            
+            for (let y = 0; y < height; y += step) {
+                for (let x = 0; x < width; x += step) {
+                    const i = (y * width + x) * 4;
+                    const r = data[i];
+                    const g = data[i + 1];
+                    const b = data[i + 2];
+                    const brightness = (r + g + b) / 3;
+                    if (brightness < 20 || brightness > 240) continue;
+                    
+                    const key = `${Math.floor(r / 10) * 10},${Math.floor(g / 10) * 10},${Math.floor(b / 10) * 10}`;
+                    if (!colorCounts[key]) {
+                        colorCounts[key] = { r, g, b, count: 0 };
+                    }
+                    colorCounts[key].count++;
+                }
+            }
+            
+            const sortedColors = Object.values(colorCounts).sort((a, b) => b.count - a.count);
+            for (let i = 0; i < Math.min(5, sortedColors.length); i++) {
+                palette.push({ r: sortedColors[i].r, g: sortedColors[i].g, b: sortedColors[i].b });
+            }
+            
+            if (palette.length === 0) {
+                palette.push({ r: 29, g: 185, b: 84 }); // Couleur Spotify par défaut
+            }
+            
+            return palette;
+        }
+        
+        // ============================================
+        // APPLICATION DES COULEURS
+        // ============================================
+        function applyColorsToVinyl() {
+            if (colorPalette.length === 0) {
+                resetToDefaultColors();
+                return;
+            }
+            
+            const primaryColor = colorPalette[0];
+            const color1 = `rgb(${primaryColor.r}, ${primaryColor.g}, ${primaryColor.b})`;
+            const color2 = `rgb(${Math.max(0, primaryColor.r - 50)}, ${Math.max(0, primaryColor.g - 50)}, ${Math.max(0, primaryColor.b - 50)})`;
+            const color3 = `rgb(${Math.min(255, primaryColor.r + 50)}, ${Math.min(255, primaryColor.g + 50)}, ${Math.min(255, primaryColor.b + 50)})`;
+            
+            gradientBg.style.background = `linear-gradient(135deg, ${color2} 0%, ${color1} 50%, ${color3} 100%)`;
+            
+            vinylGrooves.style.background = `
+                repeating-conic-gradient(
+                    from 0deg,
+                    transparent 0deg,
+                    transparent 1deg,
+                    rgba(${primaryColor.r}, ${primaryColor.g}, ${primaryColor.b}, 0.1) 1deg,
+                    rgba(${primaryColor.r}, ${primaryColor.g}, ${primaryColor.b}, 0.1) 2deg
+                ),
+                radial-gradient(circle, rgba(${primaryColor.r}, ${primaryColor.g}, ${primaryColor.b}, 0.2), transparent)
+            `;
+            
+            vinylHighlight.style.background = `linear-gradient(135deg, rgba(${primaryColor.r}, ${primaryColor.g}, ${primaryColor.b}, 0.2), transparent)`;
+            vinylReflection.style.background = `linear-gradient(-45deg, rgba(${primaryColor.r}, ${primaryColor.g}, ${primaryColor.b}, 0.1), transparent)`;
+            vinylHole.style.background = `linear-gradient(145deg, rgba(${primaryColor.r}, ${primaryColor.g}, ${primaryColor.b}, 0.3), #0a0a1a)`;
+            vinylLabel.style.background = `radial-gradient(circle, rgba(${primaryColor.r}, ${primaryColor.g}, ${primaryColor.b}, 0.3) 0%, transparent 70%)`;
+            vinylLabel.style.color = `rgb(${255 - primaryColor.r}, ${255 - primaryColor.g}, ${255 - primaryColor.b})`;
+            
+            particles.forEach((p, i) => {
+                const color = colorPalette[i % colorPalette.length];
+                p.style.background = `rgba(${color.r}, ${color.g}, ${color.b}, ${Math.random() * 0.5 + 0.2})`;
+            });
+            
+            dustParticles.forEach((d, i) => {
+                const color = colorPalette[i % colorPalette.length];
+                d.style.background = `rgba(${color.r}, ${color.g}, ${color.b}, ${Math.random() * 0.4 + 0.3})`;
+            });
+        }
+        
+        // ============================================
+        // CONFIGURATION DES CONTRÔLES
+        // ============================================
+        function setupControls() {
+            // Ces boutons ne contrôlent pas la musique, ils servent juste pour l'affichage
+            playPauseBtn.addEventListener('click', () => {
+                // Ne fait rien, c'est juste pour l'affichage
+            });
+            
+            prevBtn.addEventListener('click', () => {
+                // Ne fait rien
+            });
+            
+            nextBtn.addEventListener('click', () => {
+                // Ne fait rien
+            });
+            
+            progressBar.addEventListener('click', (e) => {
+                const rect = progressBar.getBoundingClientRect();
+                const percent = (e.clientX - rect.left) / rect.width;
+                progressBar.style.setProperty('--progress', `${percent * 100}%`);
+                progressThumb.style.left = `${percent * 100}%`;
+            });
+        }
+        
+        // ============================================
+        // INITIALISATION AU CHARGEMENT
+        // ============================================
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
